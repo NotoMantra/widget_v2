@@ -79,6 +79,12 @@ input[type=date].field{font-size:4.6vmin}
 .sk .gap{font-size:3.1vmin;color:var(--soft);white-space:nowrap}
 .sk .step output{min-width:12vmin;font-family:"NM Serif",Georgia,serif;font-size:6vmin;font-weight:400}
 
+:root{color-scheme:normal;--soft:color-mix(in srgb,var(--ink) 62%,transparent);--line:color-mix(in srgb,var(--ink) 26%,transparent)}
+html.white{color-scheme:normal;--soft:color-mix(in srgb,var(--ink) 62%,transparent);--line:color-mix(in srgb,var(--ink) 26%,transparent)}
+html,body{background:transparent!important}
+body{padding:2px}
+.card{width:100%;height:100%;max-width:100%;max-height:100%;border-radius:min(10vmin,36px);background:transparent}
+:root{--ink:#448361}
 </style>
 </head>
 <body>
@@ -143,6 +149,14 @@ window.render=function(){const o=overall(),gap=st.target-o;$('band').textContent
   SK.forEach(([k])=>{const d=st.target-st[k];$('g'+k).textContent=d>0?'+'+d.toFixed(1)+' to target':'On target'})};
 const [tr,th]=opt('Target band');stepper(th,st.target,4,9,.5,v=>v.toFixed(1),v=>{st.target=v;save()});
 settings([tr]);render();
+
+
+(function(){const c=document.querySelector('.card');if(!c)return;let busy=false;
+function fit(){if(busy)return;busy=true;const kids=[...c.children];kids.forEach(k=>k.style.zoom=1);let z=1;
+ while(z>0.45&&(c.scrollHeight>c.clientHeight+1||c.scrollWidth>c.clientWidth+1)){z-=0.03;kids.forEach(k=>k.style.zoom=z)}busy=false}
+window.nmFit=fit;addEventListener('resize',fit);addEventListener('load',fit);
+new MutationObserver(()=>requestAnimationFrame(fit)).observe(c,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+if(document.fonts)document.fonts.ready.then(fit);setTimeout(fit,50)})();
 
 </script>
 </body>
