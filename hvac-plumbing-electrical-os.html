@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flat-Rate Price Calculator</title>
+<style>
+:root{--ink:#37352F;--muted:#6F6A63;--accent:#9F6B53;--soft:#F2EAE5;--line:#C9AE9F;--fieldbg:#FFFFFF;--good:#448361;--goodbg:#E6F0EA;--bad:#D44C47;--badbg:#FBE9E8}
+@media (prefers-color-scheme:dark){:root{--ink:#E9E5E0;--muted:#B3ACA4;--accent:#C08C74;--soft:#2C2420;--line:#7A5A4A;--fieldbg:#202020;--good:#6FB38C;--goodbg:#1E2D24;--bad:#E8766F;--badbg:#3A2120}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+body{font-size:clamp(11px,2.4vw,15px);padding:6px}
+.card{border:2px solid var(--accent);border-radius:14px;padding:1.1em 1.2em;width:100%}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:1.35em;margin:0 0 .8em;color:var(--accent);line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:.7em .9em}
+.full{grid-column:1/-1}
+label{display:block;font-size:.8em;font-weight:600;color:var(--muted);margin-bottom:.3em}
+.field{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:8px;background:var(--fieldbg);height:2.4em;padding:0 .6em;min-width:0}
+.field:focus-within{border-color:var(--accent)}
+.field span{color:var(--muted);font-size:.95em}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:1em;padding:0 .25em;width:100%;-moz-appearance:textfield}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;height:2.4em;max-width:26em}
+.seg button{flex:1;border:0;background:var(--fieldbg);color:var(--ink);font:inherit;font-size:.9em;cursor:pointer;padding:0 .3em}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff;font-weight:700}
+.out{margin-top:1em;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em}
+@media (max-width:620px){.out{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--soft);border-radius:10px;padding:.7em .8em}
+.stat .k{font-size:.76em;font-weight:600;color:var(--muted)}
+.stat .v{font-size:1.35em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums}
+.stat .s{font-size:.74em;color:var(--muted);margin-top:.15em}
+.stat.main{background:var(--accent)}.stat.main .k,.stat.main .v,.stat.main .s{color:#fff}
+.verdict{margin-top:.8em;padding:.65em .8em;border-radius:10px;font-weight:600;font-size:.95em;line-height:1.4;border:1.5px solid}
+.verdict.good{color:var(--good);background:var(--goodbg);border-color:var(--good)}
+.verdict.bad{color:var(--bad);background:var(--badbg);border-color:var(--bad)}
+.foot{margin-top:.7em;font-size:.76em;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Flat-Rate Price Calculator</h1>
+  <div class="grid">
+    <div class="full"><label>Trade</label><div class="seg" id="trade"><button data-v="HVAC">HVAC</button><button data-v="Plumbing">Plumbing</button><button data-v="Electrical">Electrical</button></div></div>
+    <div><label for="parts">Parts cost</label><div class="field"><span>$</span><input id="parts" type="number" inputmode="decimal" min="0" step="1"></div></div>
+    <div><label for="markup">Parts markup</label><div class="field"><input id="markup" type="number" inputmode="decimal" min="0" step="5"><span>%</span></div></div>
+    <div><label for="hours">Labor hours</label><div class="field"><input id="hours" type="number" inputmode="decimal" min="0" step="0.25"><span>hr</span></div></div>
+    <div><label for="labor">Labor cost per hour</label><div class="field"><span>$</span><input id="labor" type="number" inputmode="decimal" min="0" step="1"></div></div>
+    <div><label for="overhead">Overhead per hour</label><div class="field"><span>$</span><input id="overhead" type="number" inputmode="decimal" min="0" step="1"></div></div>
+    <div><label for="margin">Target margin</label><div class="field"><input id="margin" type="number" inputmode="decimal" min="0" max="95" step="5"><span>%</span></div></div>
+  </div>
+  <div class="out">
+    <div class="stat"><div class="k">Cost of the job</div><div class="v" id="oCost"></div><div class="s" id="oCostS"></div></div>
+    <div class="stat main"><div class="k">Flat-rate price</div><div class="v" id="oPrice"></div><div class="s" id="oPriceS"></div></div>
+    <div class="stat"><div class="k">Profit</div><div class="v" id="oProfit"></div><div class="s">on the flat-rate price</div></div>
+    <div class="stat"><div class="k">Price with parts markup</div><div class="v" id="oMk"></div><div class="s" id="oMkS"></div></div>
+  </div>
+  <div class="verdict" id="oVerdict"></div>
+  <div class="foot">Your numbers, saved in this browser only.</div>
+</div>
+<script id="calc">
+function flatRate(i){
+  var parts = Math.max(0, +i.parts || 0), hours = Math.max(0, +i.hours || 0);
+  var labor = Math.max(0, +i.labor || 0), overhead = Math.max(0, +i.overhead || 0);
+  var m = Math.min(95, Math.max(0, +i.margin || 0)) / 100;
+  var mk = Math.max(0, +i.markup || 0) / 100;
+  var laborCost = hours * (labor + overhead);
+  var cost = parts + laborCost;
+  var price = cost / (1 - m);
+  var markupPrice = parts * (1 + mk) + laborCost;
+  return {cost: cost, laborCost: laborCost, price: price, profit: price - cost, marginPct: m * 100,
+          markupPrice: markupPrice, markupProfit: markupPrice - cost,
+          markupMargin: markupPrice > 0 ? (markupPrice - cost) / markupPrice * 100 : 0,
+          healthy: m * 100 >= 30};
+}
+if (typeof module !== "undefined") module.exports = {flatRate: flatRate};
+</script>
+<script>
+(function(){
+  var KEY = "trade-flatrate-v1";
+  var D = {trade:"HVAC", parts:180, markup:50, hours:2.5, labor:38, overhead:35, margin:50};
+  var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e) { s = {}; }
+  var st = {}; for (var k in D) st[k] = (s[k] !== undefined && s[k] !== null && s[k] !== "") ? s[k] : D[k];
+  var usd = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
+  var $ = function(id){ return document.getElementById(id); };
+  ["parts","markup","hours","labor","overhead","margin"].forEach(function(id){
+    var el = $(id); el.value = st[id];
+    el.addEventListener("input", function(){ st[id] = el.value === "" ? "" : +el.value; run(); });
+  });
+  document.querySelectorAll("#trade button").forEach(function(b){
+    b.addEventListener("click", function(){ st.trade = b.getAttribute("data-v"); run(); });
+  });
+  function pct(x){ return (Math.round(x * 10) / 10).toLocaleString("en-US") + "%"; }
+  function run(){
+    document.querySelectorAll("#trade button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-v") === st.trade); });
+    var r = flatRate(st);
+    $("oCost").textContent = usd.format(r.cost);
+    $("oCostS").textContent = "parts + " + usd.format(r.laborCost) + " labor & overhead";
+    $("oPrice").textContent = usd.format(r.price);
+    $("oPriceS").textContent = st.trade + " job at " + pct(r.marginPct) + " margin";
+    $("oProfit").textContent = usd.format(r.profit);
+    $("oMk").textContent = usd.format(r.markupPrice);
+    $("oMkS").textContent = "keeps " + usd.format(r.markupProfit) + " (" + pct(r.markupMargin) + " margin)";
+    var v = $("oVerdict");
+    v.className = "verdict " + (r.healthy ? "good" : "bad");
+    v.textContent = r.healthy
+      ? "Healthy: a " + pct(r.marginPct) + " margin keeps " + usd.format(r.profit) + " on this job."
+      : "Too thin: " + pct(r.marginPct) + " is under 30%. Raise the price or cut the cost.";
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {}
+  }
+  run();
+})();
+</script>
+</body>
+</html>

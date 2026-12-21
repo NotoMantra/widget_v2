@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battery Check</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="simple-adhd-core.css">
+<style>.bb{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.bb button{min-height:64px;font-size:17px}</style>
+</head><body><div class="card" id="c">
+<h1>How is your battery?</h1><div class="bb" id="bb"></div><div class="list" id="pl"></div>
+</div>
+<script src="simple-adhd-core.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var P={"Empty":["Drink water","Eat something easy","Lie down for 20 minutes","Text one person how you feel","Everything else waits"],"Low":["Drink water","Do only your 3 on Home","One two-minute tidy","Rest without guilt"],"Okay":["Pick one thing from the Now card","Do a 10-minute focus round","Move your body for 10 minutes","Write one win"]};
+var today=NM.dayKey(),ch=NM.get("battery",{day:"",v:""});if(ch.day!==today)ch={day:today,v:""};
+function render(){$("bb").innerHTML="";Object.keys(P).forEach(function(k){$("bb").appendChild(NM.el("button",{cls:ch.v===k?"":"sec",text:k,onclick:function(){ch={day:today,v:k};NM.setNow("battery",ch);render()}}))});
+ var l=$("pl");l.innerHTML="";if(!ch.v){l.appendChild(NM.el("div",{cls:"small",text:"Tap how you feel. You get a short plan, nothing more."}));return}
+ P[ch.v].forEach(function(x){l.appendChild(NM.el("div",{cls:"slot"},[NM.el("span",{cls:"t",text:x})]))})}
+NM.gear($("c"),{});render();
+</script>
+</body></html>

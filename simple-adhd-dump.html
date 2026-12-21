@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brain Dump</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="simple-adhd-core.css">
+<style>.slot input{border:0;background:transparent;padding:0;min-height:36px}</style>
+</head><body><div class="card" id="c">
+<h1>Brain Dump</h1>
+<form id="f" class="row"><input id="in" placeholder="One thought, then Enter" aria-label="New thought" style="flex:1"><button type="submit">Add</button></form>
+<div class="list" id="l"></div>
+<div id="sw" class="hide"><div class="small" style="margin:6px 0">Someday</div><div class="list" id="s"></div></div>
+</div>
+<script src="simple-adhd-core.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+function render(){var T=NM.thoughts();var l=$("l"),s=$("s");l.innerHTML="";s.innerHTML="";var anyS=false;
+ T.slice().sort(function(a,b){return a.added-b.added}).forEach(function(t){if(t.done)return;
+ if(t.someday){anyS=true;s.appendChild(NM.el("div",{cls:"slot"},[NM.el("span",{cls:"t",text:t.text}),NM.el("button",{cls:"sec",text:"Bring back",onclick:function(){t.someday=false;t.skips=0;t.added=Date.now();NM.saveThoughts(T);render()}})]));return}
+ var inp=NM.el("input",{value:t.text,"aria-label":"Edit thought"});inp.onchange=function(){var v=inp.value.trim();if(v){t.text=v;NM.saveThoughts(T)}};
+ l.appendChild(NM.el("div",{cls:"slot"},[inp,NM.el("button",{cls:"ghost",text:"Delete",onclick:function(){T.splice(T.indexOf(t),1);NM.saveThoughts(T);render()}})]))});
+ $("sw").classList.toggle("hide",!anyS)}
+$("f").onsubmit=function(e){e.preventDefault();var v=$("in").value.trim();if(!v)return;var T=NM.thoughts();T.push({id:NM.uid(),text:v,added:Date.now(),skips:0,done:false,someday:false});NM.saveThoughts(T);$("in").value="";render()};
+NM.gear($("c"),{});render();window.addEventListener("focus",render);
+</script>
+</body></html>

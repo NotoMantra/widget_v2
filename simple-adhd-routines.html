@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Routine Runner</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="simple-adhd-core.css">
+</head><body><div class="card" id="c">
+<h1>Routine Runner</h1>
+<div class="tabs" id="tabs"></div>
+<div class="list" id="l"></div>
+<div id="done" class="big hide ok">Done. Nice.</div>
+<div class="row"><span class="small">Last 7 days</span><span class="dots" id="dots"></span></div>
+<div class="row"><button class="ghost" id="ed">Edit steps</button></div>
+<div id="edw" class="hide list"><textarea id="ta" rows="6" aria-label="Steps, one per line"></textarea><button id="sv">Save steps</button></div>
+</div>
+<script src="simple-adhd-core.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var DEF={"Morning":["Water before phone","Open the curtains","Put on the clothes laid out last night","Eat something with protein","Look at Home"],"Evening":["Phone on the charger out of reach of the bed","Lay out tomorrow's clothes","Write one win","Set the launch pad","Dim the lights 30 minutes before bed"],"After Work":["Write where you stopped","Close every tab","Clear the desk surface","Say done for today out loud"]};
+var steps=NM.get("routineSteps",DEF),tab=NM.get("routineTab","Morning"),today=NM.dayKey();
+var ticks=NM.get("routineTicks",{day:today,t:{}});if(ticks.day!==today)ticks={day:today,t:{}};
+var hist=NM.get("routineHist",{});
+function render(){$("tabs").innerHTML="";Object.keys(steps).forEach(function(k){$("tabs").appendChild(NM.el("button",{cls:k===tab?"on":"",text:k,onclick:function(){tab=k;NM.setNow("routineTab",k);render()}}))});
+ var t=ticks.t[tab]||{},l=$("l");l.innerHTML="";var all=true;
+ steps[tab].forEach(function(s,i){var on=!!t[i];if(!on)all=false;var b=NM.el("button",{cls:"tick"+(on?" on":""),"aria-label":s});var row=NM.el("div",{cls:"slot"},[b,NM.el("span",{cls:"t",text:s})]);
+ b.onclick=function(){t[i]=!t[i];ticks.t[tab]=t;NM.setNow("routineTicks",ticks);if(t[i])row.classList.add("done-anim");var full=steps[tab].every(function(_,j){return t[j]});var h=hist[tab]||[];if(full&&h.indexOf(today)<0){h.push(today);hist[tab]=h.slice(-30);NM.setNow("routineHist",hist)}render()};l.appendChild(row)});
+ $("done").classList.toggle("hide",!all||!steps[tab].length);
+ var d=$("dots");d.innerHTML="";var h=hist[tab]||[];for(var i=6;i>=0;i--){var x=new Date();x.setDate(x.getDate()-i);d.appendChild(NM.el("i",{cls:h.indexOf(NM.dayKey(x.getTime()+4*36e5))>=0?"on":"",title:x.toLocaleDateString("en-US",{weekday:"short"})}))}
+ $("ta").value=steps[tab].join("\n")}
+$("ed").onclick=function(){$("edw").classList.toggle("hide")};
+$("sv").onclick=function(){steps[tab]=$("ta").value.split("\n").map(function(x){return x.trim()}).filter(Boolean).slice(0,12);NM.setNow("routineSteps",steps);ticks.t[tab]={};NM.setNow("routineTicks",ticks);$("edw").classList.add("hide");render()};
+NM.gear($("c"),{reset:function(){NM.setNow("routineSteps",DEF);NM.setNow("routineTicks",{day:today,t:{}});NM.setNow("routineHist",{});location.reload()}});render();
+</script>
+</body></html>

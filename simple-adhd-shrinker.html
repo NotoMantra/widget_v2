@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Shrinker</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="simple-adhd-core.css">
+</head><body><div class="card" id="c">
+<h1>Task Shrinker</h1>
+<div id="setup" class="list"><input id="task" placeholder="The big task, e.g. Clean the kitchen" aria-label="Big task">
+<div class="small">What is the first step you could do in 2 minutes? Add up to 5 steps.</div>
+<div class="list" id="st"></div><div class="row"><button id="go">Start</button><button class="sec" id="ex">Load an example</button></div></div>
+<div id="run" class="list hide"><div class="small" id="tn"></div><div class="slot"><span class="t big" id="cur"></span></div><div class="small" id="pos"></div>
+<div class="row"><button id="dn">Done</button><button class="sec" id="sk">Skip</button><button class="ghost" id="cl">Clear</button></div></div>
+<div id="fin" class="big ok hide">All steps done. That was the hard part.</div>
+</div>
+<script src="simple-adhd-core.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var EX={task:"Clean the kitchen",steps:["Put on one song","Load the dishwasher","Wipe the counters","Take out the trash","Sweep the floor"]};
+var S=NM.get("shrink",null);
+function inputs(v){$("st").innerHTML="";for(var i=0;i<5;i++){$("st").appendChild(NM.el("input",{placeholder:"Step "+(i+1),value:(v&&v[i])||"","aria-label":"Step "+(i+1)}))}}
+function render(){$("fin").classList.add("hide");if(!S){$("setup").classList.remove("hide");$("run").classList.add("hide");return}
+ $("setup").classList.add("hide");$("run").classList.remove("hide");if(S.i>=S.steps.length){$("run").classList.add("hide");$("fin").classList.remove("hide");setTimeout(function(){S=null;NM.setNow("shrink",null);inputs();render()},4000);return}
+ $("tn").textContent=S.task;$("cur").textContent=S.steps[S.i];$("pos").textContent="Step "+(S.i+1)+" of "+S.steps.length}
+$("go").onclick=function(){var st=[].map.call($("st").querySelectorAll("input"),function(x){return x.value.trim()}).filter(Boolean);if(!st.length)return;S={task:$("task").value.trim()||"Your task",steps:st,i:0};NM.setNow("shrink",S);render()};
+$("ex").onclick=function(){$("task").value=EX.task;inputs(EX.steps)};
+$("dn").onclick=function(){S.i++;NM.setNow("shrink",S);render()};
+$("sk").onclick=function(){var x=S.steps.splice(S.i,1)[0];S.steps.push(x);NM.setNow("shrink",S);render()};
+$("cl").onclick=function(){S=null;NM.setNow("shrink",null);inputs();render()};
+NM.gear($("c"),{reset:function(){NM.setNow("shrink",null);location.reload()}});inputs();if(!S){$("task").value="";}render();
+</script>
+</body></html>

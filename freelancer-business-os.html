@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rate & Quote Calculator</title>
+<style>
+:root{--ink:#37352F;--muted:#6F6A63;--accent:#337EA9;--soft:#E7F3F8;--line:#9CC3DA;--fieldbg:#FFFFFF;--good:#448361;--goodbg:#E6F0EA;--bad:#D44C47;--badbg:#FBE9E8}
+@media (prefers-color-scheme:dark){:root{--ink:#E9E5E0;--muted:#B3ACA4;--accent:#529CCA;--soft:#1F2A31;--line:#3C6A86;--fieldbg:#202020;--good:#6FB38C;--goodbg:#1E2D24;--bad:#E8766F;--badbg:#3A2120}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+body{font-size:clamp(11px,2.4vw,15px);padding:6px}
+.card{border:2px solid var(--accent);border-radius:14px;padding:1.1em 1.2em;width:100%}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:1.35em;margin:0 0 .7em;color:var(--accent);line-height:1.2}
+.tabs{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:.9em}
+.tabs button{flex:1;border:0;background:var(--fieldbg);color:var(--ink);font:inherit;font-size:.88em;cursor:pointer;padding:.55em .3em;font-weight:600}
+.tabs button+button{border-left:1.5px solid var(--line)}
+.tabs button.on{background:var(--accent);color:#fff}
+.pane{display:none}.pane.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:.7em .9em}
+.sub{font-weight:700;font-size:.85em;color:var(--accent);margin:.2em 0 .5em}
+label{display:block;font-size:.8em;font-weight:600;color:var(--muted);margin-bottom:.3em}
+.field{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:8px;background:var(--fieldbg);height:2.4em;padding:0 .6em;min-width:0}
+.field:focus-within{border-color:var(--accent)}
+.field span{color:var(--muted);font-size:.95em}
+.field input,.field select{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:1em;padding:0 .25em;width:100%;-moz-appearance:textfield}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.out{margin-top:1em;display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:.6em}
+.out.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:620px){.out.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--soft);border-radius:10px;padding:.7em .8em}
+.stat .k{font-size:.76em;font-weight:600;color:var(--muted)}
+.stat .v{font-size:1.3em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums}
+.stat .s{font-size:.74em;color:var(--muted);margin-top:.15em}
+.stat.main{background:var(--accent)}.stat.main .k,.stat.main .v,.stat.main .s{color:#fff}
+.verdict{margin-top:.8em;padding:.65em .8em;border-radius:10px;font-weight:600;font-size:.95em;line-height:1.4;border:1.5px solid}
+.verdict.good{color:var(--good);background:var(--goodbg);border-color:var(--good)}
+.verdict.bad{color:var(--bad);background:var(--badbg);border-color:var(--bad)}
+.foot{margin-top:.7em;font-size:.76em;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Rate & Quote Calculator</h1>
+  <div class="tabs"><button data-t="rate">Rate Finder</button><button data-t="quote">Project Quote</button><button data-t="tax">Set-Aside</button></div>
+  <div class="pane" id="p-rate">
+    <div class="grid"><div><label for="goal">Yearly take-home goal</label><div class="field"><span>$</span><input id="goal" type="number" inputmode="decimal" min="0" step="1000"></div></div><div><label for="costs">Yearly business costs</label><div class="field"><span>$</span><input id="costs" type="number" inputmode="decimal" min="0" step="100"></div></div><div><label for="tax">Tax set-aside</label><div class="field"><input id="tax" type="number" inputmode="decimal" min="0" step="1"><span>%</span></div></div><div><label for="bh">Billable hours a week</label><div class="field"><input id="bh" type="number" inputmode="decimal" min="0" step="0.5"><span>hr</span></div></div><div><label for="off">Weeks off a year</label><div class="field"><input id="off" type="number" inputmode="decimal" min="0" step="1"><span>wk</span></div></div></div>
+    <div class="out"><div class="stat main"><div class="k">Minimum hourly rate</div><div class="v" id="rH"></div><div class="s" id="rHS"></div></div><div class="stat"><div class="k">Day rate</div><div class="v" id="rD"></div><div class="s" id="rDS"></div></div><div class="stat"><div class="k">You need to bill</div><div class="v" id="rN"></div><div class="s" id="rNS"></div></div></div>
+    <div class="verdict good" id="rV"></div>
+  </div>
+  <div class="pane" id="p-quote">
+    <div class="grid"><div><label for="qh">Estimated hours</label><div class="field"><input id="qh" type="number" inputmode="decimal" min="0" step="0.5"><span>hr</span></div></div><div><label for="qr">Hourly rate</label><div class="field"><span>$</span><input id="qr" type="number" inputmode="decimal" min="0" step="1"></div></div><div><label for="qb">Buffer for calls and revisions</label><div class="field"><input id="qb" type="number" inputmode="decimal" min="0" step="1"><span>%</span></div></div><div><label for="qu">Rush fee</label><div class="field"><input id="qu" type="number" inputmode="decimal" min="0" step="1"><span>%</span></div></div></div>
+    <div class="out"><div class="stat main"><div class="k">Fixed price to quote</div><div class="v" id="qP"></div><div class="s" id="qPS"></div></div><div class="stat"><div class="k">Works out to</div><div class="v" id="qE"></div><div class="s" id="qES"></div></div><div class="stat"><div class="k">Buffer and rush add</div><div class="v" id="qX"></div><div class="s" id="qXS"></div></div></div>
+  </div>
+  <div class="pane" id="p-tax">
+    <div class="grid"><div><label for="ta">Invoice amount</label><div class="field"><span>$</span><input id="ta" type="number" inputmode="decimal" min="0" step="1"></div></div><div><label for="tp">Set-aside</label><div class="field"><input id="tp" type="number" inputmode="decimal" min="0" step="1"><span>%</span></div></div></div>
+    <div class="out"><div class="stat main"><div class="k">Move to tax savings</div><div class="v" id="tS"></div><div class="s" id="tSS"></div></div><div class="stat"><div class="k">Yours to spend</div><div class="v" id="tK"></div><div class="s" id="tKS"></div></div></div>
+  </div>
+  <div class="foot">Your numbers, saved in this browser only. A planning tool, not tax advice.</div>
+</div>
+<script id="calc">
+function rateFinder(i){
+  var goal=Math.max(0,+i.goal||0), costs=Math.max(0,+i.costs||0), tax=Math.min(90,Math.max(0,+i.tax||0))/100;
+  var hrs=Math.max(0,+i.bh||0)*Math.max(0,52-Math.max(0,+i.off||0));
+  var need=goal/(1-tax)+costs;
+  var hour=hrs?need/hrs:0;
+  return {need:need, hours:hrs, hour:Math.ceil(hour), day:Math.ceil(hour)*8};
+}
+function projectQuote(i){
+  var h=Math.max(0,+i.qh||0), r=Math.max(0,+i.qr||0), b=Math.max(0,+i.qb||0)/100, u=Math.max(0,+i.qu||0)/100;
+  var base=h*r, price=Math.ceil(base*(1+b)*(1+u)/50)*50;
+  return {price:price, base:base, effective:h?price/h:0, extra:price-base};
+}
+function setAside(i){ var a=Math.max(0,+i.ta||0), p=Math.max(0,+i.tp||0)/100, s=Math.round(a*p*100)/100; return {save:s, keep:a-s}; }
+if(typeof module!=="undefined") module.exports={rateFinder:rateFinder,projectQuote:projectQuote,setAside:setAside};
+</script>
+<script>
+var usd0=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+var usd2=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
+var CFG={key:"nm-freelancer-v1",
+ defaults:{tab:"rate",goal:75000,costs:6000,tax:25,bh:25,off:6,qh:40,qr:95,qb:20,qu:0,ta:3250,tp:25},
+ render:function(st,$){
+  var r=rateFinder(st);
+  $("rH").textContent=usd0.format(r.hour); $("rHS").textContent="per billable hour";
+  $("rD").textContent=usd0.format(r.day); $("rDS").textContent="for 8 billable hours";
+  $("rN").textContent=usd0.format(r.need); $("rNS").textContent="a year, over "+Math.round(r.hours).toLocaleString("en-US")+" billable hours";
+  $("rV").textContent="Charge at least "+usd0.format(r.hour)+" an hour to take home "+usd0.format(+st.goal||0)+" after costs and taxes. Copy it to each client's Hourly Rate.";
+  var q=projectQuote(st);
+  $("qP").textContent=usd0.format(q.price); $("qPS").textContent="rounded up to the next $50";
+  $("qE").textContent=usd0.format(q.effective)+" an hour"; $("qES").textContent="over the hours you estimated";
+  $("qX").textContent=usd0.format(q.extra); $("qXS").textContent="on top of "+usd0.format(q.base)+" in plain hours";
+  var t=setAside(st);
+  $("tS").textContent=usd2.format(t.save); $("tSS").textContent="the day the payment lands";
+  $("tK").textContent=usd2.format(t.keep); $("tKS").textContent="after the set-aside";
+ }};
+
+(function(){
+  var KEY=CFG.key, D=CFG.defaults;
+  var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ s={}; }
+  var st={}; for(var k in D) st[k]=(s[k]!==undefined&&s[k]!==null&&s[k]!=="")?s[k]:D[k];
+  var $=function(id){return document.getElementById(id);};
+  Object.keys(D).forEach(function(id){ if(id==="tab") return; var el=$(id); if(!el) return; el.value=st[id];
+    el.addEventListener("input",function(){ st[id]=el.value===""?"":+el.value; run(); }); });
+  document.querySelectorAll(".tabs button").forEach(function(b){ b.addEventListener("click",function(){ st.tab=b.getAttribute("data-t"); run(); }); });
+  function run(){
+    document.querySelectorAll(".tabs button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-t")===st.tab); });
+    document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on",p.id==="p-"+st.tab); });
+    CFG.render(st,$);
+    try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){}
+  }
+  run();
+})();
+</script>
+</body>
+</html>

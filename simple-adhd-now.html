@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Now</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="simple-adhd-core.css">
+<style>
+.ring{width:56px;height:56px;flex:0 0 56px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.slot button.ghost{font-size:13px}
+.slot .t{cursor:pointer}
+</style>
+</head><body><div class="card" id="c">
+<div class="top"><div><h1 id="hi"></h1><div class="small" id="date"></div></div>
+<div class="row" title="Time until bedtime"><svg class="ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--mist)" stroke-width="6"/><circle id="arc" cx="28" cy="28" r="23" fill="none" stroke="var(--plum)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 28 28)" stroke-dasharray="144.5" stroke-dashoffset="0"/></svg><div class="small" id="bed"></div></div></div>
+<div class="small">Your 3 for today. Tap one when it is done.</div>
+<div class="list" id="slots"></div>
+<form id="f" class="row"><input id="in" placeholder="Type a thought and press Enter" aria-label="New thought" style="flex:1"><button type="submit">Add</button></form>
+<div class="row"><button class="sec" id="ten">Start 10 Minutes</button><span class="big hide" id="cd" style="font-size:22px"></span></div>
+<div class="small hide" id="bk"><a href="#" id="bkl" style="color:var(--plum)">Save a backup</a> of your thoughts, just in case. <a href="#" id="bkx" style="color:var(--mute)">Hide</a></div>
+</div>
+<script src="simple-adhd-core.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var STARTERS=["Drink a glass of water","Open the curtains","Put one thing away"];
+var today=NM.dayKey();
+if(!NM.get("firstUse",null))NM.setNow("firstUse",Date.now());
+var T=NM.thoughts();
+if(!T.length&&!NM.get("seeded",false)){var t0=Date.now();T=STARTERS.map(function(x,i){return{id:NM.uid()+i,text:x,added:t0+i,skips:0,done:false,someday:false}});NM.saveThoughts(T);NM.setNow("seeded",true)}
+var pick=NM.get("pick",{day:"",ids:[null,null,null]});
+function byId(id){for(var i=0;i<T.length;i++)if(T[i].id===id)return T[i];return null}
+function live(t){return t&&!t.done&&!t.someday}
+function nextFor(ex){var c=T.filter(function(t){return live(t)&&ex.indexOf(t.id)<0&&t.skips<3}).sort(function(a,b){return a.added-b.added});return c.length?c[0].id:null}
+function fill(){for(var i=0;i<3;i++){if(!live(byId(pick.ids[i])))pick.ids[i]=null}for(i=0;i<3;i++){if(!pick.ids[i])pick.ids[i]=nextFor(pick.ids)}NM.setNow("pick",pick)}
+if(pick.day!==today){pick={day:today,ids:[null,null,null]}}
+fill();
+function save(){NM.saveThoughts(T);fill();render()}
+function render(){var box=$("slots");box.innerHTML="";pick.ids.forEach(function(id,i){var t=byId(id);
+ if(!t){box.appendChild(NM.el("div",{cls:"slot"},[NM.el("span",{cls:"t small",text:"Free slot. Type a thought below."})]));return}
+ var row=NM.el("div",{cls:"slot"});
+ var tk=NM.el("button",{cls:"tick","aria-label":"Mark done: "+t.text});
+ tk.onclick=function(){tk.classList.add("on");row.classList.add("done-anim");setTimeout(function(){t.done=true;NM.addWin(t.text);save()},300)};
+ row.appendChild(tk);row.appendChild(NM.el("span",{cls:"t",text:t.text}));
+ row.appendChild(NM.el("button",{cls:"ghost",text:"Not today",onclick:function(){t.skips=(t.skips||0)+1;t.added=Date.now();if(t.skips>=3)t.someday=true;var keep=pick.ids.slice();pick.ids[i]=null;pick.ids[i]=nextFor(keep.concat([t.id]));NM.saveThoughts(T);fill();render()}}));
+ box.appendChild(row)})}
+$("f").onsubmit=function(e){e.preventDefault();var v=$("in").value.trim();if(!v)return;T=NM.thoughts();T.push({id:NM.uid(),text:v,added:Date.now(),skips:0,done:false,someday:false});$("in").value="";save()};
+function greet(){var d=new Date(),h=d.getHours();$("hi").textContent=h<12&&h>=4?"Good morning":h<17&&h>=12?"Good afternoon":"Good evening";$("date").textContent=NM.fmtDate(d)}
+function bed(){var bt=NM.get("bedtime",23),d=new Date(),b=new Date(d);b.setHours(bt,0,0,0);if(d.getHours()<4)b.setDate(b.getDate()-1);var left=(b-d)/60000;var span=16*60;
+ if(left<=0){$("bed").textContent="Past bedtime. Rest counts too.";$("arc").setAttribute("stroke-dashoffset","144.5");return}
+ var h=Math.floor(left/60),m=Math.round(left%60);$("bed").textContent=h+"h "+m+"m until bedtime";$("arc").setAttribute("stroke-dashoffset",String(144.5*(1-Math.min(1,left/span))))}
+var cdT=null;$("ten").onclick=function(){if(cdT){clearInterval(cdT);cdT=null;$("cd").classList.add("hide");$("ten").textContent="Start 10 Minutes";return}
+ var end=Date.now()+600000;$("cd").classList.remove("hide");$("ten").textContent="Stop";function tick(){var s=Math.max(0,Math.round((end-Date.now())/1000));$("cd").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");if(s<=0){clearInterval(cdT);cdT=null;$("cd").textContent="Nice work.";$("ten").textContent="Start 10 Minutes"}}tick();cdT=setInterval(tick,1000)};
+var fu=NM.get("firstUse",Date.now());if(Date.now()-fu>14*864e5&&!NM.get("backupHint",false))$("bk").classList.remove("hide");
+$("bkl").onclick=function(e){e.preventDefault();document.querySelector(".gear").click();document.querySelector(".menu button").click();NM.setNow("backupHint",true);$("bk").classList.add("hide")};
+$("bkx").onclick=function(e){e.preventDefault();NM.setNow("backupHint",true);$("bk").classList.add("hide")};
+NM.gear($("c"),{extra:[["Bedtime: 10 PM",function(){NM.setNow("bedtime",22);bed()}],["Bedtime: 11 PM",function(){NM.setNow("bedtime",23);bed()}],["Bedtime: midnight",function(){NM.setNow("bedtime",24);bed()}]],reset:function(){NM.setNow("pick",{day:"",ids:[null,null,null]});location.reload()}});
+greet();bed();render();setInterval(function(){greet();bed();if(NM.dayKey()!==today)location.reload()},60000);
+</script>
+</body></html>

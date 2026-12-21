@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPC &amp; Commission Calculator</title>
+<style>
+:root{--ink:#37352F;--muted:#787774;--accent:#787774;--soft:#F1F1EF;--line:#C7C6C3;--fieldbg:#FFFFFF;--on:#37352F;--onink:#FFFFFF;--good:#448361}
+@media (prefers-color-scheme:dark){:root{--ink:#E3E2E0;--muted:#9B9B9B;--accent:#9B9B9B;--soft:#2A2A2A;--line:#5A5A5A;--fieldbg:#202020;--on:#E3E2E0;--onink:#191919;--good:#6FB38C}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+body{font-size:clamp(11px,2.4vw,15px);padding:6px}
+.card{border:2px solid var(--accent);border-radius:14px;padding:1.1em 1.2em;width:100%}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:.8em;flex-wrap:wrap;margin-bottom:.8em}
+h1{font-weight:800;letter-spacing:-.01em;font-size:1.35em;margin:0;line-height:1.2}
+.sub{font-size:.85em;color:var(--muted);margin:.2em 0 0}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;height:2.3em}
+.seg button{border:0;background:var(--fieldbg);color:var(--ink);font:inherit;font-size:.86em;cursor:pointer;padding:0 .8em}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button.on{background:var(--on);color:var(--onink);font-weight:700}
+.progs{display:grid;grid-template-columns:1fr;gap:.9em}
+.progs.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:560px){.progs.two{grid-template-columns:1fr}}
+.prog{border:1.5px solid var(--line);border-radius:12px;padding:.85em .9em}
+.pname{border:0;border-bottom:1.5px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:800;font-size:1.05em;width:100%;padding:.1em 0 .25em;margin-bottom:.7em;outline:0}
+.pname:focus{border-bottom-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:.6em .8em}
+label{display:block;font-size:.78em;font-weight:600;color:var(--muted);margin-bottom:.3em}
+.field{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:8px;background:var(--fieldbg);height:2.35em;padding:0 .55em;min-width:0}
+.field:focus-within{border-color:var(--ink)}
+.field span{color:var(--muted);font-size:.95em}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:1em;padding:0 .25em;width:100%;-moz-appearance:textfield}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.comm{display:flex;gap:.4em}.comm .field{flex:1}.comm .seg{flex:none;height:2.35em}.comm .seg button{padding:0 .6em}
+.out{margin-top:.8em;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5em}
+.progs.two .out,.narrow .out{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat{background:var(--soft);border-radius:10px;padding:.6em .7em}
+.stat .k{font-size:.74em;font-weight:600;color:var(--muted)}
+.stat .v{font-size:1.25em;font-weight:800;margin-top:.12em;font-variant-numeric:tabular-nums}
+.stat.main{background:var(--on)}.stat.main .k,.stat.main .v{color:var(--onink)}
+.verdict{margin-top:.9em;padding:.65em .8em;border:1.5px solid var(--line);border-radius:10px;font-size:.92em;line-height:1.45}
+.verdict b.win{color:var(--good)}
+.foot{margin-top:.7em;font-size:.76em;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="top">
+    <div><h1>EPC &amp; Commission Calculator</h1><p class="sub">What a program really pays you for every click you send.</p></div>
+    <div class="seg" id="mode"><button type="button" data-v="1">One program</button><button type="button" data-v="2">Compare two</button></div>
+  </div>
+  <div class="progs" id="progs"></div>
+  <div class="verdict" id="verdict"></div>
+  <div class="foot">Estimates from the numbers you type. Nothing is saved or sent anywhere.</div>
+</div>
+<script id="calc">
+function epcCalc(p){
+  var clicks = Math.max(0, +p.clicks || 0);
+  var conv = Math.max(0, +p.conv || 0);
+  var order = Math.max(0, +p.order || 0);
+  var rate = Math.max(0, +p.rate || 0);
+  var threshold = Math.max(0, +p.threshold || 0);
+  var sales = clicks * conv / 100;
+  var perSale = p.commMode === "flat" ? rate : order * rate / 100;
+  var monthly = sales * perSale;
+  var epc = clicks > 0 ? monthly / clicks : 0;
+  var months = threshold === 0 ? 1 : (monthly > 0 ? Math.ceil(threshold / monthly) : null);
+  return {sales: sales, perSale: perSale, monthly: monthly, epc: epc, months: months};
+}
+if (typeof module !== "undefined") module.exports = {epcCalc: epcCalc};
+</script>
+<script>
+(function(){
+  var P = [
+    {name:"Program A", clicks:5000, conv:2.5, order:60, commMode:"pct", rate:4, threshold:10},
+    {name:"Program B", clicks:5000, conv:1.2, order:120, commMode:"pct", rate:8, threshold:50}
+  ];
+  var count = 1;
+  var usd0 = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+  var usd2 = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
+  var num1 = new Intl.NumberFormat("en-US",{maximumFractionDigits:1});
+  function money(v){ return v < 100 ? usd2.format(v) : usd0.format(v); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function field(i, key, lab, pre, suf, step){
+    return '<div><label>' + lab + '</label><div class="field">' + (pre ? '<span>' + pre + '</span>' : '') +
+      '<input type="number" inputmode="decimal" min="0" step="' + step + '" data-i="' + i + '" data-k="' + key + '" value="' + P[i][key] + '">' +
+      (suf ? '<span>' + suf + '</span>' : '') + '</div></div>';
+  }
+  function build(){
+    var box = document.getElementById("progs"); box.className = "progs" + (count === 2 ? " two" : ""); var h = "";
+    for (var i = 0; i < count; i++) {
+      var p = P[i];
+      h += '<div class="prog">' + (count === 2 ? '<input class="pname" data-i="' + i + '" value="' + esc(p.name) + '" maxlength="30" aria-label="Program name">' : '') +
+        '<div class="grid">' + field(i, "clicks", "Clicks per month", "", "", 100) + field(i, "conv", "Conversion rate", "", "%", 0.1) +
+        field(i, "order", "Average order", "$", "", 1) +
+        '<div><label>Commission</label><div class="comm"><div class="field"><span class="cpre">' + (p.commMode === "flat" ? "$" : "") + '</span>' +
+        '<input type="number" inputmode="decimal" min="0" step="0.5" data-i="' + i + '" data-k="rate" value="' + p.rate + '"><span class="csuf">' + (p.commMode === "flat" ? "" : "%") + '</span></div>' +
+        '<div class="seg cm" data-i="' + i + '"><button type="button" data-v="pct">%</button><button type="button" data-v="flat">$</button></div></div></div>' +
+        field(i, "threshold", "Payout threshold", "$", "", 5) + '</div>' +
+        '<div class="out"><div class="stat"><div class="k">Sales a month</div><div class="v" id="s' + i + '"></div></div>' +
+        '<div class="stat"><div class="k">Monthly earnings</div><div class="v" id="m' + i + '"></div></div>' +
+        '<div class="stat main"><div class="k">Earnings per click</div><div class="v" id="e' + i + '"></div></div>' +
+        '<div class="stat"><div class="k">First payout</div><div class="v" id="t' + i + '"></div></div></div></div>';
+    }
+    box.innerHTML = h;
+    box.querySelectorAll("input[data-k]").forEach(function(el){
+      el.addEventListener("input", function(){ P[+el.dataset.i][el.dataset.k] = el.value === "" ? 0 : +el.value; run(); });
+    });
+    box.querySelectorAll(".pname").forEach(function(el){
+      el.addEventListener("input", function(){ P[+el.dataset.i].name = el.value; run(); });
+    });
+    box.querySelectorAll(".cm").forEach(function(seg){
+      seg.querySelectorAll("button").forEach(function(b){
+        b.addEventListener("click", function(){ P[+seg.dataset.i].commMode = b.dataset.v; build(); });
+      });
+    });
+    document.querySelectorAll("#mode button").forEach(function(b){ b.classList.toggle("on", +b.dataset.v === count); });
+    run();
+  }
+  function run(){
+    var R = [];
+    for (var i = 0; i < count; i++) {
+      var r = epcCalc(P[i]); R.push(r);
+      document.getElementById("s" + i).textContent = num1.format(r.sales);
+      document.getElementById("m" + i).textContent = money(r.monthly);
+      document.getElementById("e" + i).textContent = usd2.format(r.epc);
+      document.getElementById("t" + i).textContent = r.months === null ? "Not yet" : (r.months === 1 ? "This month" : r.months + " months");
+      document.querySelectorAll('.cm[data-i="' + i + '"] button').forEach(function(b){ b.classList.toggle("on", b.dataset.v === P[i].commMode); });
+    }
+    var v = document.getElementById("verdict");
+    if (count === 1) {
+      var r0 = R[0];
+      v.innerHTML = r0.monthly > 0 ? "Each sale earns you <b>" + usd2.format(r0.perSale) + "</b>. Every 1,000 clicks you send are worth <b>" + money(r0.epc * 1000) + "</b>." +
+        (r0.months === null ? "" : " At this pace the payout threshold is reached " + (r0.months === 1 ? "within the first month." : "in " + r0.months + " months."))
+        : "Add clicks, a conversion rate and a commission to see what this program pays.";
+    } else {
+      var a = R[0], b = R[1], na = esc(P[0].name || "Program A"), nb = esc(P[1].name || "Program B");
+      if (a.epc === b.epc) v.innerHTML = "Both programs pay the same per click. Pick the one with the lower payout threshold or the longer cookie.";
+      else {
+        var w = a.epc > b.epc ? na : nb, l = a.epc > b.epc ? nb : na, hi = Math.max(a.epc, b.epc), lo = Math.min(a.epc, b.epc);
+        v.innerHTML = "<b class=\"win\">" + w + " wins</b> at " + usd2.format(hi) + " per click against " + usd2.format(lo) + " for " + l +
+          ". On 1,000 clicks that is " + money((hi - lo) * 1000) + " more, even if the headline rate looks lower.";
+      }
+    }
+  }
+  document.querySelectorAll("#mode button").forEach(function(b){ b.addEventListener("click", function(){ count = +b.dataset.v; build(); }); });
+  build();
+})();
+</script>
+</body>
+</html>

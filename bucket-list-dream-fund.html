@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dream Fund Calculator</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{color-scheme:light dark;--plum:#9065B0;--mist:#EFE8F7;--ink:#37352F;--mute:#6F6A78;--field:#FBF8F3;--border:#D9CCEB;--good:#3F8A55;--bad:#C2453D}
+@media (prefers-color-scheme:dark){:root{--ink:#E9E4F0;--mute:#A79FB3;--field:#2A2333;--border:#4B3B63;--mist:#3A2F48;--good:#7DBB88;--bad:#E8837A}}
+html,body{background:transparent}
+body{font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);padding:2px}
+.card{border:2px solid var(--border);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:22px;line-height:1.2}
+.sub{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid .full{grid-column:1/-1}
+label{font-size:12.5px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,select{font:inherit;color:var(--ink);background:var(--field);border:2px solid var(--border);border-radius:10px;min-height:40px;padding:6px 10px;width:100%}
+input:focus-visible,select:focus-visible{outline:3px solid #C8B3E2;outline-offset:1px}
+.two{display:flex;gap:8px}
+.out{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--mist);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-family:Fraunces,Georgia,serif;font-size:20px;font-weight:600;color:var(--plum)}
+.stat span{font-size:12px;color:var(--mute)}
+.verdict{font-weight:600;font-size:15px}
+.good{color:var(--good)}.bad{color:var(--bad)}
+@media (max-width:460px){.grid{grid-template-columns:1fr}.out{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div class="card">
+<div><h1>Dream Fund Calculator</h1><div class="sub">See what your dream needs each month, and whether your pace gets you there.</div></div>
+<div class="grid">
+<label class="full">Dream<input id="nm" placeholder="e.g. See the Northern Lights"></label>
+<label>Total cost (USD)<input id="cost" type="number" min="0" step="1" inputmode="decimal" placeholder="3800"></label>
+<label>Already saved (USD)<input id="saved" type="number" min="0" step="1" inputmode="decimal" placeholder="1800"></label>
+<label>Target month<span class="two"><select id="mo"></select><select id="yr"></select></span></label>
+<label>I can set aside per month<input id="pace" type="number" min="0" step="1" inputmode="decimal" placeholder="500"></label>
+</div>
+<div class="out">
+<div class="stat"><b id="need">$0</b><span>Still needed</span></div>
+<div class="stat"><b id="mon">$0</b><span>Per month to hit the date</span></div>
+<div class="stat"><b id="wk">$0</b><span>Per week to hit the date</span></div>
+</div>
+<div class="verdict" id="v">Fill in the cost to see your plan.</div>
+</div>
+<script>
+(function(){
+var K="nmBucketDreamFund:v1",mem=null;
+function load(){try{var s=localStorage.getItem(K);return s?JSON.parse(s):null}catch(e){return mem}}
+function save(o){mem=o;try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+var M=["January","February","March","April","May","June","July","August","September","October","November","December"],now=new Date();
+M.forEach(function(m,i){var o=document.createElement("option");o.value=i;o.textContent=m;$("mo").appendChild(o)});
+for(var y=now.getFullYear();y<=now.getFullYear()+15;y++){var o=document.createElement("option");o.value=y;o.textContent=y;$("yr").appendChild(o)}
+var d=load()||{};["nm","cost","saved","pace"].forEach(function(k){if(d[k]!=null)$(k).value=d[k]});
+var tm=d.mo!=null?+d.mo:(now.getMonth()+6)%12,ty=d.yr!=null?+d.yr:now.getFullYear()+(now.getMonth()+6>11?1:0);$("mo").value=tm;$("yr").value=ty;
+function usd(n){return "$"+Math.ceil(Math.max(0,n)).toLocaleString("en-US")}
+function calc(){var cost=+$("cost").value||0,saved=+$("saved").value||0,pace=+$("pace").value||0,mo=+$("mo").value,yr=+$("yr").value;
+ save({nm:$("nm").value,cost:$("cost").value,saved:$("saved").value,pace:$("pace").value,mo:mo,yr:yr});
+ var need=Math.max(0,cost-saved);var months=(yr-now.getFullYear())*12+(mo-now.getMonth());var target=new Date(yr,mo,1);var weeks=Math.max(1,(target-now)/6048e5);
+ $("need").textContent=usd(need);var v=$("v");v.className="verdict";
+ if(!cost){$("mon").textContent="$0";$("wk").textContent="$0";v.textContent="Fill in the cost to see your plan.";return}
+ if(need<=0){$("mon").textContent="$0";$("wk").textContent="$0";v.textContent="Fully funded. Go book it.";v.classList.add("good");return}
+ if(months<=0){$("mon").textContent=usd(need);$("wk").textContent=usd(need);v.textContent="The target month is here. Pick a later month or close the gap now.";v.classList.add("bad");return}
+ $("mon").textContent=usd(need/months);$("wk").textContent=usd(need/weeks);
+ if(!pace){v.textContent="Add what you can set aside per month to check your pace.";return}
+ var at=Math.ceil(need/pace),late=at-months,name=$("nm").value.trim();
+ if(late<=0){v.textContent="On track"+(name?" for "+name:"")+". At your pace it takes "+at+" month"+(at>1?"s":"")+".";v.classList.add("good")}
+ else{v.textContent="Late by "+late+" month"+(late>1?"s":"")+" at this pace. It takes "+at+" months at "+usd(pace)+" a month.";v.classList.add("bad")}}
+["nm","cost","saved","pace","mo","yr"].forEach(function(k){$(k).addEventListener("input",calc);$(k).addEventListener("change",calc)});calc();
+})();
+</script>
+</body></html>

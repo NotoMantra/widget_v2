@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly Payment &amp; Cash-to-Close Calculator</title>
+<style>
+:root{--ink:#37352F;--muted:#6F6A63;--accent:#9F6B53;--soft:#F2EAE5;--line:#C9AE9F;--fieldbg:#FFFFFF;--good:#448361}
+@media (prefers-color-scheme:dark){:root{--ink:#E9E5E0;--muted:#B3ACA4;--accent:#C08C74;--soft:#2C2420;--line:#7A5A4A;--fieldbg:#202020;--good:#6FB38C}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+body{font-size:clamp(11px,2.4vw,15px);padding:6px}
+.card{border:2px solid var(--accent);border-radius:14px;padding:1.1em 1.2em;width:100%}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:1.35em;margin:0 0 .8em;color:var(--accent);line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:.7em .9em}
+label{display:block;font-size:.8em;font-weight:600;color:var(--muted);margin-bottom:.3em;letter-spacing:.01em}
+.field{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:8px;background:var(--fieldbg);height:2.4em;padding:0 .6em;min-width:0}
+.field:focus-within{border-color:var(--accent)}
+.field span{color:var(--muted);font-size:.95em}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:1em;padding:0 .25em;width:100%;-moz-appearance:textfield}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;height:2.4em}
+.seg button{flex:1;border:0;background:var(--fieldbg);color:var(--ink);font:inherit;font-size:.9em;cursor:pointer;padding:0 .3em}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff;font-weight:700}
+.downrow{display:flex;gap:.4em}.downrow .field{flex:1}.downrow .seg{width:5.2em;flex:none}
+.out{margin-top:1em;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em}
+@media (max-width:620px){.out{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--soft);border-radius:10px;padding:.7em .8em}
+.stat .k{font-size:.76em;font-weight:600;color:var(--muted)}
+.stat .v{font-size:1.35em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums}
+.stat.main{background:var(--accent)}.stat.main .k,.stat.main .v{color:#fff}
+.cmp{margin-top:.8em;padding:.65em .8em;border:1.5px solid var(--line);border-radius:10px;font-size:.92em;line-height:1.45}
+.cmp b{color:var(--accent)}
+.foot{margin-top:.7em;font-size:.76em;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Monthly Payment &amp; Cash-to-Close Calculator</h1>
+  <div class="grid">
+    <div><label for="price">Home price</label><div class="field"><span>$</span><input id="price" type="number" inputmode="decimal" min="0" step="1000"></div></div>
+    <div><label for="down">Down payment</label><div class="downrow"><div class="field"><span id="downPre">$</span><input id="down" type="number" inputmode="decimal" min="0"><span id="downSuf">%</span></div><div class="seg" id="downMode"><button data-v="pct">%</button><button data-v="usd">$</button></div></div></div>
+    <div><label for="rate">Interest rate</label><div class="field"><input id="rate" type="number" inputmode="decimal" min="0" step="0.125"><span>%</span></div></div>
+    <div><label>Loan term</label><div class="seg" id="term"><button data-v="15">15 yr</button><button data-v="20">20 yr</button><button data-v="30">30 yr</button></div></div>
+    <div><label for="tax">Property tax per year</label><div class="field"><span>$</span><input id="tax" type="number" inputmode="decimal" min="0" step="100"></div></div>
+    <div><label for="ins">Home insurance per year</label><div class="field"><span>$</span><input id="ins" type="number" inputmode="decimal" min="0" step="100"></div></div>
+    <div><label for="hoa">HOA per month</label><div class="field"><span>$</span><input id="hoa" type="number" inputmode="decimal" min="0" step="10"></div></div>
+    <div><label for="cc">Closing costs (% of price)</label><div class="field"><input id="cc" type="number" inputmode="decimal" min="0" step="0.5"><span>%</span></div></div>
+  </div>
+  <div class="out">
+    <div class="stat"><div class="k">Loan amount</div><div class="v" id="oLoan"></div></div>
+    <div class="stat"><div class="k">Principal &amp; interest</div><div class="v" id="oPI"></div></div>
+    <div class="stat main"><div class="k">Full monthly payment</div><div class="v" id="oFull"></div></div>
+    <div class="stat"><div class="k">Cash to close</div><div class="v" id="oCash"></div></div>
+  </div>
+  <div class="cmp" id="oCmp"></div>
+  <div class="foot">Estimates only. Your Loan Estimate has the real numbers.</div>
+</div>
+<script id="calc">
+function payment(L, ratePct, years){
+  var n = years * 12, r = ratePct / 1200;
+  if (!(L > 0) || !(n > 0)) return 0;
+  if (r === 0) return L / n;
+  return L * r / (1 - Math.pow(1 + r, -n));
+}
+function homeCalc(i){
+  var price = Math.max(0, +i.price || 0);
+  var down = i.downMode === "pct" ? price * (Math.max(0, +i.down || 0) / 100) : Math.max(0, +i.down || 0);
+  down = Math.min(down, price);
+  var loan = price - down;
+  var pi = payment(loan, +i.rate || 0, +i.term || 30);
+  var full = pi + (Math.max(0, +i.tax || 0) / 12) + (Math.max(0, +i.ins || 0) / 12) + Math.max(0, +i.hoa || 0);
+  var cash = down + price * (Math.max(0, +i.cc || 0) / 100);
+  var p30 = payment(loan, +i.rate || 0, 30), p15 = payment(loan, +i.rate || 0, 15);
+  return {down: down, loan: loan, pi: pi, full: full, cash: cash, p30: p30, p15: p15,
+          int30: p30 * 360 - loan, int15: p15 * 180 - loan};
+}
+if (typeof module !== "undefined") module.exports = {payment: payment, homeCalc: homeCalc};
+</script>
+<script>
+(function(){
+  var KEY = "hbm-calc-v1";
+  var D = {price:425000, down:20, downMode:"pct", rate:6.25, term:30, tax:5100, ins:1800, hoa:0, cc:3};
+  var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e) { s = {}; }
+  var st = {}; for (var k in D) st[k] = (s[k] !== undefined && s[k] !== null && s[k] !== "") ? s[k] : D[k];
+  var usd = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+  var $ = function(id){ return document.getElementById(id); };
+  ["price","down","rate","tax","ins","hoa","cc"].forEach(function(id){
+    var el = $(id); el.value = st[id];
+    el.addEventListener("input", function(){ st[id] = el.value === "" ? "" : +el.value; run(); });
+  });
+  function seg(id, key){
+    var box = $(id);
+    box.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click", function(){
+        var v = b.getAttribute("data-v");
+        if (key === "downMode" && v !== st.downMode) {
+          var price = +st.price || 0;
+          st.down = v === "usd" ? Math.round(price * (+st.down || 0) / 100) : (price > 0 ? Math.round((+st.down || 0) / price * 1000) / 10 : 0);
+          $("down").value = st.down;
+        }
+        st[key] = key === "term" ? +v : v; run();
+      });
+    });
+  }
+  seg("downMode","downMode"); seg("term","term");
+  function run(){
+    document.querySelectorAll("#term button").forEach(function(b){ b.classList.toggle("on", +b.getAttribute("data-v") === +st.term); });
+    document.querySelectorAll("#downMode button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-v") === st.downMode); });
+    $("downPre").style.display = st.downMode === "pct" ? "none" : ""; $("downSuf").style.display = st.downMode === "pct" ? "" : "none";
+    var r = homeCalc(st);
+    $("oLoan").textContent = usd.format(r.loan);
+    $("oPI").textContent = usd.format(r.pi) + "/mo";
+    $("oFull").textContent = usd.format(r.full) + "/mo";
+    $("oCash").textContent = usd.format(r.cash);
+    var diff = r.p15 - r.p30, saved = r.int30 - r.int15;
+    $("oCmp").innerHTML = "30-year: <b>" + usd.format(r.p30) + "/mo</b> &nbsp;vs&nbsp; 15-year: <b>" + usd.format(r.p15) +
+      "/mo</b> (principal &amp; interest). The 15-year costs " + usd.format(diff) + " more a month and saves " + usd.format(saved) + " in interest.";
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {}
+  }
+  run();
+})();
+</script>
+</body>
+</html>

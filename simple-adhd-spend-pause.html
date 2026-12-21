@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spend Pause</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="simple-adhd-core.css">
+</head><body><div class="card" id="c">
+<h1>Spend Pause</h1>
+<div class="row"><input id="nm" placeholder="What is it?" aria-label="Item" style="flex:2;min-width:140px"><input id="pr" type="number" min="0" step="0.01" placeholder="Price $" aria-label="Price in dollars" style="flex:1;min-width:100px"><input id="hr" type="number" min="0" step="0.01" placeholder="Take-home $/hour" aria-label="Take-home pay per hour" style="flex:1;min-width:120px"></div>
+<div class="slot"><span class="t" id="out">Enter a price and your take-home pay per hour.</span></div>
+<div class="list small"><label class="row" style="gap:8px"><input type="checkbox" style="width:auto;min-height:auto"> I would use it this week.</label><label class="row" style="gap:8px"><input type="checkbox" style="width:auto;min-height:auto"> Nothing I own already does this job.</label><label class="row" style="gap:8px"><input type="checkbox" style="width:auto;min-height:auto"> I would still want it in 48 hours.</label></div>
+<div class="row"><button id="wt">Wait 48 hours</button></div><div class="list" id="l"></div>
+</div>
+<script src="simple-adhd-core.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var L=NM.get("spendWait",[]);$("hr").value=NM.get("hourly","")||"";
+function usd(n){return n.toLocaleString("en-US",{style:"currency",currency:"USD"})}
+function calc(){var p=parseFloat($("pr").value),h=parseFloat($("hr").value);if(h>0)NM.setNow("hourly",h);if(p>0&&h>0){var hrs=p/h;$("out").textContent="That is "+(hrs<1?Math.round(hrs*60)+" minutes":hrs.toFixed(1)+" hours")+" of work for "+usd(p)+"."}else $("out").textContent="Enter a price and your take-home pay per hour."}
+["pr","hr"].forEach(function(i){$(i).oninput=calc});
+function render(){var l=$("l");l.innerHTML="";L.forEach(function(x,i){var left=x.until-Date.now(),txt=left>0?"Ready to decide in "+Math.ceil(left/36e5)+" hours":"Ready to decide";l.appendChild(NM.el("div",{cls:"slot"},[NM.el("span",{cls:"t",text:x.name+(x.price?" ("+usd(x.price)+")":"")+". "+txt}),NM.el("button",{cls:"sec",text:"Buy",onclick:function(){L.splice(i,1);NM.setNow("spendWait",L);render()}}),NM.el("button",{cls:"ghost",text:"Drop",onclick:function(){L.splice(i,1);NM.setNow("spendWait",L);render()}})]))})}
+$("wt").onclick=function(){var n=$("nm").value.trim()||"Something";L.push({name:n,price:parseFloat($("pr").value)||0,until:Date.now()+48*36e5});NM.setNow("spendWait",L);$("nm").value="";$("pr").value="";calc();render()};
+NM.gear($("c"),{reset:function(){NM.setNow("spendWait",[]);NM.setNow("hourly","");location.reload()}});calc();render();setInterval(render,60000);
+</script>
+</body></html>

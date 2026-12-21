@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coverage Gap and Commission Calculator</title>
+<style>
+:root{--ink:#37352F;--muted:#6F6A63;--accent:#5F5E5B;--soft:#F1F1EF;--line:#C7C6C3;--fieldbg:#FFFFFF;--good:#448361;--goodbg:#E6F0EA;--bad:#D44C47;--badbg:#FBE9E8}
+@media (prefers-color-scheme:dark){:root{--ink:#E9E5E0;--muted:#B3ACA4;--accent:#9B9A97;--soft:#2A2A29;--line:#5A5957;--fieldbg:#202020;--good:#6FB38C;--goodbg:#1E2D24;--bad:#E8766F;--badbg:#3A2120}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+body{font-size:clamp(11px,2.4vw,15px);padding:6px}
+.card{border:2px solid var(--accent);border-radius:14px;padding:1.1em 1.2em;width:100%}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:1.35em;margin:0 0 .8em;color:var(--accent);line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:.7em .9em}
+.full{grid-column:1/-1}
+label{display:block;font-size:.8em;font-weight:600;color:var(--muted);margin-bottom:.3em}
+.field{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:8px;background:var(--fieldbg);height:2.4em;padding:0 .6em;min-width:0}
+.field:focus-within{border-color:var(--accent)}
+.field span{color:var(--muted);font-size:.95em}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:1em;padding:0 .25em;width:100%;-moz-appearance:textfield}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;height:2.4em;max-width:26em}
+.seg button{flex:1;border:0;background:var(--fieldbg);color:var(--ink);font:inherit;font-size:.9em;cursor:pointer;padding:0 .3em}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff;font-weight:700}
+.out{margin-top:1em;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em}
+@media (max-width:620px){.out{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--soft);border-radius:10px;padding:.7em .8em}
+.stat .k{font-size:.76em;font-weight:600;color:var(--muted)}
+.stat .v{font-size:1.35em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums}
+.stat .s{font-size:.74em;color:var(--muted);margin-top:.15em}
+.stat.main{background:var(--accent)}.stat.main .k,.stat.main .v,.stat.main .s{color:#fff}
+.verdict{margin-top:.8em;padding:.65em .8em;border-radius:10px;font-weight:600;font-size:.95em;line-height:1.4;border:1.5px solid}
+.verdict.good{color:var(--good);background:var(--goodbg);border-color:var(--good)}
+.verdict.bad{color:var(--bad);background:var(--badbg);border-color:var(--bad)}
+.foot{margin-top:.7em;font-size:.76em;color:var(--muted)}
+.tabs{display:flex;gap:.4em;margin:0 0 .9em}.tabs button{border:1.5px solid var(--line);background:var(--fieldbg);color:var(--ink);font:inherit;font-size:.9em;font-weight:600;border-radius:8px;padding:.45em .9em;cursor:pointer}.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}.pane{display:none}.pane.on{display:block}.out.three{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:620px){.out.three{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head><body><div class="card">
+<h1>Coverage Gap &amp; Commission Calculator</h1>
+<div class="tabs"><button id="t1" class="on">Coverage Gap</button><button id="t2">Commission Estimator</button></div>
+<div class="pane on" id="p1"><div class="grid">
+<div><label for="debts">Debts to pay off</label><div class="field"><span>$</span><input id="debts" type="number" inputmode="decimal" min="0" step="any"></div></div><div><label for="mort">Mortgage balance</label><div class="field"><span>$</span><input id="mort" type="number" inputmode="decimal" min="0" step="any"></div></div><div><label for="edu">Education fund</label><div class="field"><span>$</span><input id="edu" type="number" inputmode="decimal" min="0" step="any"></div></div><div><label for="inc">Annual income</label><div class="field"><span>$</span><input id="inc" type="number" inputmode="decimal" min="0" step="any"></div></div><div><label for="yrs">Years of income to replace</label><div class="field"><input id="yrs" type="number" inputmode="decimal" min="0" step="any"><span>yrs</span></div></div><div><label for="cov">Existing coverage</label><div class="field"><span>$</span><input id="cov" type="number" inputmode="decimal" min="0" step="any"></div></div><div><label for="sav">Savings and investments</label><div class="field"><span>$</span><input id="sav" type="number" inputmode="decimal" min="0" step="any"></div></div>
+</div><div class="out three"><div class="stat"><div class="k">Total need</div><div class="v" id="need">-</div><div class="s" id="needs"></div></div><div class="stat"><div class="k">Current cover</div><div class="v" id="have">-</div><div class="s" id="haves"></div></div><div class="stat main"><div class="k">The gap</div><div class="v" id="gap">-</div><div class="s" id="gaps"></div></div></div>
+<div class="verdict" id="gapline"></div></div>
+<div class="pane" id="p2"><div class="grid">
+<div><label for="prem">Annual premium</label><div class="field"><span>$</span><input id="prem" type="number" inputmode="decimal" min="0" step="any"></div></div><div><label for="fy">First-year rate</label><div class="field"><input id="fy" type="number" inputmode="decimal" min="0" step="any"><span>%</span></div></div><div><label for="rn">Renewal rate</label><div class="field"><input id="rn" type="number" inputmode="decimal" min="0" step="any"><span>%</span></div></div><div><label for="cy">Years</label><div class="field"><input id="cy" type="number" inputmode="decimal" min="0" step="any"><span>yrs</span></div></div>
+</div><div class="out three"><div class="stat"><div class="k">First-year commission</div><div class="v" id="fyc">-</div><div class="s" id="fycs"></div></div><div class="stat"><div class="k">Renewal per year</div><div class="v" id="rpy">-</div><div class="s" id="rpys"></div></div><div class="stat main"><div class="k">Total over the years</div><div class="v" id="tot">-</div><div class="s" id="tots"></div></div></div></div>
+<div class="foot">Estimates for planning only. Your numbers stay in this browser.</div>
+</div><script>const $=id=>document.getElementById(id);const n=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0};const usd=v=>(v<0?"-$":"$")+Math.round(Math.abs(v)).toLocaleString("en-US");const usd2=v=>(v<0?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function persist(key,ids,calc){let s={};try{s=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}ids.forEach(([id,d])=>{$(id).value=(s[id]!==undefined?s[id]:d);$(id).addEventListener("input",()=>{const o={};ids.forEach(([i])=>o[i]=$(i).value);try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}calc()})});calc()}
+function tab(a){["1","2"].forEach(k=>{$("t"+k).classList.toggle("on",k==a);$("p"+k).classList.toggle("on",k==a)})}$("t1").onclick=()=>tab("1");$("t2").onclick=()=>tab("2");
+function c1(){const need=n("debts")+n("mort")+n("edu")+n("inc")*n("yrs"),have=n("cov")+n("sav"),gap=need-have;$("need").textContent=usd(need);$("have").textContent=usd(have);$("gap").textContent=usd(Math.max(gap,0));const L=$("gapline");$("needs").textContent="debts, mortgage, education, income";$("haves").textContent="coverage plus savings";$("gaps").textContent="need minus current cover";
+if(gap>0){L.className="verdict bad";L.textContent="Gap of "+usd(gap)+". A term policy at this face amount is the usual next quote to run."}else{L.className="verdict good";L.textContent="No gap. Current cover meets the need by "+usd(-gap)+"."}}
+function c2(){const p=n("prem"),f=n("fy")/100,r=n("rn")/100,y=Math.max(Math.round(n("cy")),1);const a=p*f,b=p*r,t=a+b*(y-1);$("fyc").textContent=usd(a);$("rpy").textContent=usd(b);$("tot").textContent=usd(t);$("fycs").textContent=Math.round(f*100)+"% of premium";$("rpys").textContent=Math.round(r*1000)/10+"% from year 2";$("tots").textContent="first year plus "+(y-1)+" renewals"}
+persist("nm-ins-gap",[["debts",25000],["mort",310000],["edu",120000],["inc",85000],["yrs",10],["cov",250000],["sav",40000]],c1);
+persist("nm-ins-comm",[["prem",2400],["fy",80],["rn",5],["cy",10]],c2);
+</script></body></html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Week Reset Wizard</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="simple-adhd-core.css">
+</head><body><div class="card" id="c">
+<h1>Week Reset</h1><div class="small" id="pos"></div>
+<div class="slot" style="flex-direction:column;align-items:flex-start;min-height:150px"><div class="big" id="ti" style="font-size:24px"></div><div id="bd" class="list" style="width:100%"></div></div>
+<div class="row"><button class="sec" id="bk">Back</button><button id="nx">Next</button></div>
+</div>
+<script src="simple-adhd-core.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var W=NM.get("weekReset",{step:0,three:["","",""],fun:"",finished:false});if(W.finished){W={step:0,three:["","",""],fun:"",finished:false}}
+var CARDS=[["Empty your bag","Take everything out. Trash goes, receipts go to Money, loose thoughts go into the Now card."],["Look at next week","Scroll the This Week calendar on this page. Anything missing? Add it with Add a Date."],["Check Bills","Open Money and look at Bills. Anything due this week?"],["Pick 3 things for the week","Just three. Everything else can wait.","three"],["Pick one fun thing","Something to look forward to.","fun"],["Done","That is the whole reset. See you next week."]];
+function save(){NM.setNow("weekReset",W)}
+function render(){var c=CARDS[W.step];$("pos").textContent="Card "+(W.step+1)+" of "+CARDS.length;$("ti").textContent=c[0];var b=$("bd");b.innerHTML="";b.appendChild(NM.el("div",{text:c[1]}));
+ if(c[2]==="three")W.three.forEach(function(v,i){var x=NM.el("input",{value:v,placeholder:"Thing "+(i+1),"aria-label":"Thing "+(i+1)});x.oninput=function(){W.three[i]=x.value;save()};b.appendChild(x)});
+ if(c[2]==="fun"){var x=NM.el("input",{value:W.fun,placeholder:"One fun thing","aria-label":"Fun thing"});x.oninput=function(){W.fun=x.value;save()};b.appendChild(x)}
+ if(W.step===CARDS.length-1){var l=W.three.filter(Boolean);if(l.length)b.appendChild(NM.el("div",{cls:"small",text:"This week: "+l.join(", ")+(W.fun?". Fun: "+W.fun:"")}));W.finished=true;save()}
+ $("bk").disabled=W.step===0;$("nx").textContent=W.step===CARDS.length-1?"Start over":"Next"}
+$("bk").onclick=function(){if(W.step>0){W.step--;save();render()}};
+$("nx").onclick=function(){if(W.step===CARDS.length-1){W={step:0,three:["","",""],fun:"",finished:false}}else W.step++;save();render()};
+NM.gear($("c"),{reset:function(){NM.setNow("weekReset",null);location.reload()}});render();
+</script>
+</body></html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tidy Roulette</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="simple-adhd-core.css">
+</head><body><div class="card" id="c">
+<h1>Tidy Roulette</h1><div class="small" id="nx"></div>
+<div class="slot" style="flex-direction:column;align-items:flex-start"><div class="big" id="zn" style="font-size:24px">Ready when you are</div><div id="tk">Spin to get one small job and ten minutes on the clock.</div></div>
+<div class="row"><button id="sp">Spin</button><button class="sec hide" id="dn">Done</button><span class="big hide" id="cd" style="font-size:22px"></span></div>
+<div class="row"><button class="ghost" id="ed">Edit zones</button></div><div id="edw" class="hide list"><div class="small">One zone per line: Zone: task, task, task</div><textarea id="ta" rows="7" aria-label="Zones"></textarea><button id="sv">Save zones</button></div>
+</div>
+<script src="simple-adhd-core.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var DEF=[["Kitchen",["Load or empty the dishwasher","Wipe the counters","Clear the sink","Take out trash and recycling"]],["Bathroom",["Wipe the sink and mirror","Clean the toilet","Replace towels","Empty the bin"]],["Bedroom",["Clothes off the floor","Change the sheets","Clear the nightstand","Return cups to the kitchen"]],["Living Room",["Clear the coffee table","Fold the blankets","Return things to their rooms","Vacuum the middle of the floor"]],["Laundry",["Start one load","Move it to the dryer","Fold straight out of the dryer","Put it away"]],["Entry",["Shoes on the rack","Hang up coats","Clear the mail pile","Wipe the doorknob"]]];
+var Z=NM.get("zones",DEF),last=NM.get("zoneLast",{}),cur=null,run=null;
+function order(){var names=Z.map(function(z){return z[0]});return names.slice().sort(function(a,b){var x=last[a]||0,y=last[b]||0;return x-y||names.indexOf(a)-names.indexOf(b)})}
+function nx(){$("nx").textContent="Next up: "+order()[0]}
+$("sp").onclick=function(){var name=order()[0],z=Z.filter(function(x){return x[0]===name})[0];var t=z[1][Math.floor(Math.random()*z[1].length)];cur=name;$("zn").textContent=name;$("tk").textContent=t;$("dn").classList.remove("hide");clearInterval(run);var end=Date.now()+600000;$("cd").classList.remove("hide");run=setInterval(function(){var s=Math.max(0,Math.round((end-Date.now())/1000));$("cd").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");if(!s)clearInterval(run)},500)};
+$("dn").onclick=function(){if(!cur)return;last[cur]=Date.now();NM.setNow("zoneLast",last);clearInterval(run);$("cd").classList.add("hide");$("dn").classList.add("hide");$("zn").textContent="Nice. "+cur+" is done.";$("tk").textContent="Spin again any time.";cur=null;nx()};
+$("ed").onclick=function(){$("ta").value=Z.map(function(z){return z[0]+": "+z[1].join(", ")}).join("\n");$("edw").classList.toggle("hide")};
+$("sv").onclick=function(){var n=$("ta").value.split("\n").map(function(l){var p=l.split(":");if(p.length<2)return null;var t=p.slice(1).join(":").split(",").map(function(x){return x.trim()}).filter(Boolean);return p[0].trim()&&t.length?[p[0].trim(),t]:null}).filter(Boolean);if(n.length){Z=n;NM.setNow("zones",Z)}$("edw").classList.add("hide");nx()};
+NM.gear($("c"),{reset:function(){NM.setNow("zones",DEF);NM.setNow("zoneLast",{});location.reload()}});nx();
+</script>
+</body></html>

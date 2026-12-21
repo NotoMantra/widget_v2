@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pay & Offer Calculator</title>
+<style>
+:root{--ink:#37352F;--muted:#6F6A63;--accent:#337EA9;--soft:#E7F3F8;--line:#9CC3DA;--fieldbg:#FFFFFF;--good:#448361;--goodbg:#E6F0EA;--bad:#D44C47;--badbg:#FBE9E8}
+@media (prefers-color-scheme:dark){:root{--ink:#E9E5E0;--muted:#B3ACA4;--accent:#529CCA;--soft:#1F2A31;--line:#3C6A86;--fieldbg:#202020;--good:#6FB38C;--goodbg:#1E2D24;--bad:#E8766F;--badbg:#3A2120}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+body{font-size:clamp(11px,2.4vw,15px);padding:6px}
+.card{border:2px solid var(--accent);border-radius:14px;padding:1.1em 1.2em;width:100%}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:1.35em;margin:0 0 .7em;color:var(--accent);line-height:1.2}
+.tabs{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:.9em}
+.tabs button{flex:1;border:0;background:var(--fieldbg);color:var(--ink);font:inherit;font-size:.88em;cursor:pointer;padding:.55em .3em;font-weight:600}
+.tabs button+button{border-left:1.5px solid var(--line)}
+.tabs button.on{background:var(--accent);color:#fff}
+.pane{display:none}.pane.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:.7em .9em}
+.sub{font-weight:700;font-size:.85em;color:var(--accent);margin:.2em 0 .5em}
+label{display:block;font-size:.8em;font-weight:600;color:var(--muted);margin-bottom:.3em}
+.field{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:8px;background:var(--fieldbg);height:2.4em;padding:0 .6em;min-width:0}
+.field:focus-within{border-color:var(--accent)}
+.field span{color:var(--muted);font-size:.95em}
+.field input,.field select{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:1em;padding:0 .25em;width:100%;-moz-appearance:textfield}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.out{margin-top:1em;display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:.6em}
+.out.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:620px){.out.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--soft);border-radius:10px;padding:.7em .8em}
+.stat .k{font-size:.76em;font-weight:600;color:var(--muted)}
+.stat .v{font-size:1.3em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums}
+.stat .s{font-size:.74em;color:var(--muted);margin-top:.15em}
+.stat.main{background:var(--accent)}.stat.main .k,.stat.main .v,.stat.main .s{color:#fff}
+.verdict{margin-top:.8em;padding:.65em .8em;border-radius:10px;font-weight:600;font-size:.95em;line-height:1.4;border:1.5px solid}
+.verdict.good{color:var(--good);background:var(--goodbg);border-color:var(--good)}
+.verdict.bad{color:var(--bad);background:var(--badbg);border-color:var(--bad)}
+.foot{margin-top:.7em;font-size:.76em;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Pay & Offer Calculator</h1>
+  <div class="tabs"><button data-t="pay">Pay Converter</button><button data-t="offer">Offer vs Offer</button><button data-t="counter">Counter Builder</button></div>
+  <div class="pane" id="p-pay">
+    <div class="grid"><div><label for="amt">Pay amount</label><div class="field"><span>$</span><input id="amt" type="number" inputmode="decimal" min="0" step="1"></div></div><div><label for="per">Paid per</label><div class="field"><select id="per"><option value="0">Hour</option><option value="1">Week</option><option value="2">Month</option><option value="3">Year</option></select></div></div><div><label for="hpw">Hours per week</label><div class="field"><input id="hpw" type="number" inputmode="decimal" min="0" step="0.5"><span>hr</span></div></div><div><label for="wpy">Weeks per year</label><div class="field"><input id="wpy" type="number" inputmode="decimal" min="0" step="1"><span>wk</span></div></div></div>
+    <div class="out"><div class="stat"><div class="k">Hourly</div><div class="v" id="pH"></div><div class="s" id="pHS"></div></div><div class="stat"><div class="k">Weekly</div><div class="v" id="pW"></div><div class="s" id="pWS"></div></div><div class="stat"><div class="k">Monthly</div><div class="v" id="pM"></div><div class="s" id="pMS"></div></div><div class="stat main"><div class="k">Yearly</div><div class="v" id="pY"></div><div class="s" id="pYS"></div></div></div>
+  </div>
+  <div class="pane" id="p-offer">
+    <div class="sub">Offer A</div>
+    <div class="grid"><div><label for="aBase">Base salary</label><div class="field"><span>$</span><input id="aBase" type="number" inputmode="decimal" min="0" step="1000"></div></div><div><label for="aBonus">Target bonus</label><div class="field"><input id="aBonus" type="number" inputmode="decimal" min="0" step="1"><span>%</span></div></div><div><label for="aSign">Sign-on bonus</label><div class="field"><span>$</span><input id="aSign" type="number" inputmode="decimal" min="0" step="500"></div></div><div><label for="aEq">Equity per year</label><div class="field"><span>$</span><input id="aEq" type="number" inputmode="decimal" min="0" step="500"></div></div><div><label for="aMatch">Retirement match</label><div class="field"><input id="aMatch" type="number" inputmode="decimal" min="0" step="0.5"><span>%</span></div></div><div><label for="aPto">Paid days off</label><div class="field"><input id="aPto" type="number" inputmode="decimal" min="0" step="1"><span>days</span></div></div></div>
+    <div class="sub" style="margin-top:.9em">Offer B</div>
+    <div class="grid"><div><label for="bBase">Base salary</label><div class="field"><span>$</span><input id="bBase" type="number" inputmode="decimal" min="0" step="1000"></div></div><div><label for="bBonus">Target bonus</label><div class="field"><input id="bBonus" type="number" inputmode="decimal" min="0" step="1"><span>%</span></div></div><div><label for="bSign">Sign-on bonus</label><div class="field"><span>$</span><input id="bSign" type="number" inputmode="decimal" min="0" step="500"></div></div><div><label for="bEq">Equity per year</label><div class="field"><span>$</span><input id="bEq" type="number" inputmode="decimal" min="0" step="500"></div></div><div><label for="bMatch">Retirement match</label><div class="field"><input id="bMatch" type="number" inputmode="decimal" min="0" step="0.5"><span>%</span></div></div><div><label for="bPto">Paid days off</label><div class="field"><input id="bPto" type="number" inputmode="decimal" min="0" step="1"><span>days</span></div></div></div>
+    <div class="out four"><div class="stat"><div class="k">Offer A, year one</div><div class="v" id="oA1"></div><div class="s" id="oA1S"></div></div><div class="stat"><div class="k">Offer B, year one</div><div class="v" id="oB1"></div><div class="s" id="oB1S"></div></div><div class="stat"><div class="k">Offer A, year two</div><div class="v" id="oA2"></div><div class="s" id="oA2S"></div></div><div class="stat"><div class="k">Offer B, year two</div><div class="v" id="oB2"></div><div class="s" id="oB2S"></div></div></div>
+    <div class="verdict" id="oV"></div>
+  </div>
+  <div class="pane" id="p-counter">
+    <div class="grid"><div><label for="cBase">Base salary offered</label><div class="field"><span>$</span><input id="cBase" type="number" inputmode="decimal" min="0" step="1000"></div></div><div><label for="cMkt">Market average for the role</label><div class="field"><span>$</span><input id="cMkt" type="number" inputmode="decimal" min="0" step="1000"></div></div></div>
+    <div class="out"><div class="stat"><div class="k">Ask 5% more</div><div class="v" id="c5"></div><div class="s" id="c5S"></div></div><div class="stat main"><div class="k">Ask 8% more</div><div class="v" id="c8"></div><div class="s" id="c8S"></div></div><div class="stat"><div class="k">Ask 12% more</div><div class="v" id="c12"></div><div class="s" id="c12S"></div></div></div>
+    <div class="verdict" id="cV"></div>
+  </div>
+  <div class="foot">Your numbers, saved in this browser only. Before-tax figures.</div>
+</div>
+<script id="calc">
+function payConvert(i){
+  var a=Math.max(0,+i.amt||0), h=Math.max(0,+i.hpw||0), w=Math.max(0,+i.wpy||0), per=+i.per||0;
+  var y = per===0 ? a*h*w : per===1 ? a*w : per===2 ? a*12 : a;
+  return {year:y, month:y/12, week:w?y/w:0, hour:(h*w)?y/(h*w):0};
+}
+function offerTotals(o){
+  var b=Math.max(0,+o.base||0), bonus=b*Math.max(0,+o.bonus||0)/100, m=b*Math.max(0,+o.match||0)/100, e=Math.max(0,+o.eq||0), s=Math.max(0,+o.sign||0);
+  var y2=b+bonus+m+e; return {y1:y2+s, y2:y2, ptoValue:b/260*Math.max(0,+o.pto||0)};
+}
+function counter(base,pct){ var b=Math.max(0,+base||0); return {ask:Math.round(b*(1+pct/100)/500)*500, diff:Math.round(b*(1+pct/100)/500)*500-b}; }
+if(typeof module!=="undefined") module.exports={payConvert:payConvert,offerTotals:offerTotals,counter:counter};
+</script>
+<script>
+var usd0=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+var usd2=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
+var CFG={key:"nm-jobsearch-v1",
+ defaults:{tab:"pay",amt:85000,per:3,hpw:40,wpy:52,aBase:92000,aBonus:10,aSign:5000,aEq:0,aMatch:4,aPto:15,bBase:98000,bBonus:0,bSign:0,bEq:6000,bMatch:3,bPto:20,cBase:92000,cMkt:98000},
+ render:function(st,$){
+  var p=payConvert(st);
+  $("pH").textContent=usd2.format(p.hour); $("pHS").textContent="per hour worked";
+  $("pW").textContent=usd0.format(p.week); $("pWS").textContent="per working week";
+  $("pM").textContent=usd0.format(p.month); $("pMS").textContent="before taxes";
+  $("pY").textContent=usd0.format(p.year); $("pYS").textContent=(+st.hpw||0)+" h a week, "+(+st.wpy||0)+" weeks";
+  var A=offerTotals({base:st.aBase,bonus:st.aBonus,sign:st.aSign,eq:st.aEq,match:st.aMatch,pto:st.aPto});
+  var B=offerTotals({base:st.bBase,bonus:st.bBonus,sign:st.bSign,eq:st.bEq,match:st.bMatch,pto:st.bPto});
+  $("oA1").textContent=usd0.format(A.y1); $("oA1S").textContent="sign-on included";
+  $("oB1").textContent=usd0.format(B.y1); $("oB1S").textContent="sign-on included";
+  $("oA2").textContent=usd0.format(A.y2); $("oA2S").textContent=(+st.aPto||0)+" days off, worth "+usd0.format(A.ptoValue);
+  $("oB2").textContent=usd0.format(B.y2); $("oB2S").textContent=(+st.bPto||0)+" days off, worth "+usd0.format(B.ptoValue);
+  var d1=A.y1-B.y1, d2=A.y2-B.y2, v=$("oV");
+  var lead=function(d){return d===0?"Both offers are even":(d>0?"Offer A":"Offer B")+" pays "+usd0.format(Math.abs(d))+" more";};
+  v.className="verdict "+((d1>=0)===(d2>=0)?"good":"bad");
+  v.textContent=lead(d1)+" in year one. "+lead(d2)+" from year two."+((d1>=0)===(d2>=0)?"":" The sign-on bonus flips the answer after year one.");
+  var b=+st.cBase||0, mk=+st.cMkt||0;
+  [[5,"c5"],[8,"c8"],[12,"c12"]].forEach(function(x){ var c=counter(b,x[0]); $(x[1]).textContent=usd0.format(c.ask); $(x[1]+"S").textContent="+"+usd0.format(c.diff)+" a year"; });
+  var cv=$("cV");
+  if(mk>0 && b<mk){ cv.className="verdict bad"; cv.textContent="The offer is "+usd0.format(mk-b)+" under the market average. A counter of "+usd0.format(counter(b,8).ask)+" is easy to defend."; }
+  else { cv.className="verdict good"; cv.textContent="The offer is at or above the market average. Ask for 5% or for extra days off."; }
+ }};
+
+(function(){
+  var KEY=CFG.key, D=CFG.defaults;
+  var s={}; try{ s=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ s={}; }
+  var st={}; for(var k in D) st[k]=(s[k]!==undefined&&s[k]!==null&&s[k]!=="")?s[k]:D[k];
+  var $=function(id){return document.getElementById(id);};
+  Object.keys(D).forEach(function(id){ if(id==="tab") return; var el=$(id); if(!el) return; el.value=st[id];
+    el.addEventListener("input",function(){ st[id]=el.value===""?"":+el.value; run(); }); });
+  document.querySelectorAll(".tabs button").forEach(function(b){ b.addEventListener("click",function(){ st.tab=b.getAttribute("data-t"); run(); }); });
+  function run(){
+    document.querySelectorAll(".tabs button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-t")===st.tab); });
+    document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on",p.id==="p-"+st.tab); });
+    CFG.render(st,$);
+    try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){}
+  }
+  run();
+})();
+</script>
+</body>
+</html>

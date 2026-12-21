@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Garment Costing Calculator</title>
+<style>
+:root{--ink:#37352F;--muted:#6F6A63;--accent:#9065B0;--soft:#F3EEF7;--line:#CDB9DC;--fieldbg:#FFFFFF;--good:#448361;--goodbg:#E6F0EA;--bad:#D44C47;--badbg:#FBE9E8}
+@media (prefers-color-scheme:dark){:root{--ink:#E9E5E0;--muted:#B3ACA4;--accent:#B48ED1;--soft:#2B2430;--line:#6B5580;--fieldbg:#202020;--good:#6FB38C;--goodbg:#1E2D24;--bad:#E8766F;--badbg:#3A2120}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+body{font-size:clamp(11px,2.4vw,15px);padding:6px}
+.card{border:2px solid var(--accent);border-radius:14px;padding:1.1em 1.2em;width:100%}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:1.35em;margin:0 0 .8em;color:var(--accent);line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:.7em .9em}
+.full{grid-column:1/-1}
+label{display:block;font-size:.8em;font-weight:600;color:var(--muted);margin-bottom:.3em}
+.field{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:8px;background:var(--fieldbg);height:2.4em;padding:0 .6em;min-width:0}
+.field:focus-within{border-color:var(--accent)}
+.field span{color:var(--muted);font-size:.95em}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:1em;padding:0 .25em;width:100%;-moz-appearance:textfield}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;height:2.4em;max-width:26em}
+.seg button{flex:1;border:0;background:var(--fieldbg);color:var(--ink);font:inherit;font-size:.9em;cursor:pointer;padding:0 .3em}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button.on{background:var(--accent);color:#fff;font-weight:700}
+.out{margin-top:1em;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em}
+@media (max-width:620px){.out{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--soft);border-radius:10px;padding:.7em .8em}
+.stat .k{font-size:.76em;font-weight:600;color:var(--muted)}
+.stat .v{font-size:1.35em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums}
+.stat .s{font-size:.74em;color:var(--muted);margin-top:.15em}
+.stat.main{background:var(--accent)}.stat.main .k,.stat.main .v,.stat.main .s{color:#fff}
+.verdict{margin-top:.8em;padding:.65em .8em;border-radius:10px;font-weight:600;font-size:.95em;line-height:1.4;border:1.5px solid}
+.verdict.good{color:var(--good);background:var(--goodbg);border-color:var(--good)}
+.verdict.bad{color:var(--bad);background:var(--badbg);border-color:var(--bad)}
+.foot{margin-top:.7em;font-size:.76em;color:var(--muted)}
+</style></head><body><div class="card">
+<h1>Garment Costing Calculator</h1>
+<div class="grid">
+<div><label for="yd">Fabric per unit</label><div class="field"><input id="yd" type="number" inputmode="decimal" min="0" step="any"><span>yd</span></div></div><div><label for="ppy">Price per yard</label><div class="field"><span>$</span><input id="ppy" type="number" inputmode="decimal" min="0" step="any"></div></div><div><label for="trim">Trims per unit</label><div class="field"><span>$</span><input id="trim" type="number" inputmode="decimal" min="0" step="any"></div></div><div><label for="cmt">Cut, make and trim</label><div class="field"><span>$</span><input id="cmt" type="number" inputmode="decimal" min="0" step="any"></div></div><div><label for="fd">Freight and duty</label><div class="field"><input id="fd" type="number" inputmode="decimal" min="0" step="any"><span>%</span></div></div><div><label for="mg">Target wholesale margin</label><div class="field"><input id="mg" type="number" inputmode="decimal" min="0" step="any"><span>%</span></div></div><div><label for="mult">Retail multiple</label><div class="field"><input id="mult" type="number" inputmode="decimal" min="0" step="any"><span>x</span></div></div>
+</div>
+<div class="out"><div class="stat"><div class="k">Landed unit cost</div><div class="v" id="landed">-</div><div class="s" id="landeds"></div></div><div class="stat main"><div class="k">Wholesale price</div><div class="v" id="whs">-</div><div class="s" id="whss"></div></div><div class="stat"><div class="k">Suggested retail</div><div class="v" id="ret">-</div><div class="s" id="rets"></div></div><div class="stat"><div class="k">Retail margin</div><div class="v" id="rmg">-</div><div class="s" id="rmgs"></div></div></div>
+<div class="verdict" id="vline"></div>
+<div class="foot">Type your own duty rate: it changes by country and product. Your numbers stay in this browser.</div>
+</div><script>const $=id=>document.getElementById(id);const n=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0};const usd=v=>(v<0?"-$":"$")+Math.round(Math.abs(v)).toLocaleString("en-US");const usd2=v=>(v<0?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function persist(key,ids,calc){let s={};try{s=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}ids.forEach(([id,d])=>{$(id).value=(s[id]!==undefined?s[id]:d);$(id).addEventListener("input",()=>{const o={};ids.forEach(([i])=>o[i]=$(i).value);try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}calc()})});calc()}
+function calc(){const fac=n("yd")*n("ppy")+n("trim")+n("cmt"),land=fac*(1+n("fd")/100),m=Math.min(n("mg"),95)/100,w=land/(1-m),r=w*n("mult"),rm=r>0?(r-land)/r:0;
+$("landed").textContent=usd2(land);$("landeds").textContent="factory cost "+usd2(fac)+" plus freight and duty";$("whs").textContent=usd2(w);$("whss").textContent="you keep "+usd2(w-land)+" a unit";$("ret").textContent=usd2(r);$("rets").textContent=n("mult")+"x wholesale";$("rmg").textContent=Math.round(rm*100)+"%";$("rmgs").textContent=usd2(r-land)+" over landed cost";
+const L=$("vline");if(m>=0.5){L.className="verdict good";L.textContent="Wholesale margin "+Math.round(m*100)+"%. At or above 50%, this style can carry a wholesale order."}else{L.className="verdict bad";L.textContent="Wholesale margin "+Math.round(m*100)+"%. Under 50%, so stores will squeeze you. Cut cost or raise the price."}}
+persist("nm-fas-cost",[["yd",2.5],["ppy",8],["trim",3.5],["cmt",18],["fd",15],["mg",55],["mult",2.2]],calc);
+</script></body></html>
